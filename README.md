@@ -7,3 +7,7 @@ A mobile-first dating app based on music taste. Pick your genres and songs, swip
 - Built for phones: safe-area insets, 100dvh, 44px+ touch targets, haptics, reduced-motion support
 
 **Live:** https://tunematch-rho.vercel.app
+
+## Architecture and evaluation
+
+![Component map and evaluation](docs/architecture.png)
