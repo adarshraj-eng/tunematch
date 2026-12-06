@@ -1,0 +1,420 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0d0a1a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="description" content="TuneMatch: swipe on people by music taste and get a match score out of 10.">
+<title>TuneMatch</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎧</text></svg>">
+<style>
+:root{
+  --bg:#0d0a1a; --card:#1a1530; --card2:#241d42; --text:#f4f1ff; --muted:#a59fc4;
+  --pink:#ff3d8b; --lime:#c6ff3d; --violet:#7c5cff; --line:rgba(255,255,255,.08);
+  --sat:env(safe-area-inset-top,0px); --sab:env(safe-area-inset-bottom,0px);
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;background:var(--bg);color:var(--text);overscroll-behavior:none}
+body{font-family:ui-rounded,"SF Pro Rounded",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  font-size:clamp(15px,4vw,17px);line-height:1.35;overflow:hidden;-webkit-text-size-adjust:100%}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;touch-action:manipulation}
+input,textarea{font:inherit;font-size:16px;color:var(--text)}
+#app{height:100dvh;display:flex;flex-direction:column;max-width:520px;margin:0 auto;position:relative;
+  background:radial-gradient(120% 60% at 50% -10%,#2a1a5e 0%,transparent 60%),var(--bg)}
+header{padding:calc(var(--sat) + 12px) 20px 8px;display:flex;align-items:center;justify-content:space-between}
+.logo{font-weight:900;font-size:1.35rem;letter-spacing:-.02em}
+.logo b{background:linear-gradient(90deg,var(--pink),var(--lime));-webkit-background-clip:text;background-clip:text;color:transparent}
+.pill{font-size:.8rem;color:var(--muted);background:var(--card);padding:6px 12px;border-radius:99px;border:1px solid var(--line)}
+main{flex:1;min-height:0;position:relative}
+.view{position:absolute;inset:0;display:none;flex-direction:column;padding:0 16px 8px;overflow-y:auto;-webkit-overflow-scrolling:touch}
+.view.on{display:flex}
+nav{display:flex;padding:6px 12px calc(var(--sab) + 8px);border-top:1px solid var(--line);background:rgba(13,10,26,.9)}
+nav button{flex:1;min-height:48px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:.72rem;color:var(--muted);border-radius:14px}
+nav button span{font-size:1.35rem;line-height:1}
+nav button.on{color:var(--text)}
+nav button.on span{filter:drop-shadow(0 0 8px var(--pink))}
+nav .badge{position:absolute;margin:-4px 0 0 22px;background:var(--pink);color:#fff;font-size:.65rem;font-weight:800;min-width:18px;height:18px;border-radius:9px;display:grid;place-items:center;padding:0 4px}
+
+/* onboarding */
+h1{font-size:1.8rem;font-weight:900;letter-spacing:-.02em;margin:8px 0 4px}
+.sub{color:var(--muted);margin-bottom:16px}
+label.f{display:block;font-size:.8rem;font-weight:700;color:var(--muted);margin:14px 0 6px;text-transform:uppercase;letter-spacing:.06em}
+.in{width:100%;background:var(--card);border:1.5px solid var(--line);border-radius:14px;padding:13px 14px;min-height:48px;outline:none}
+.in:focus{border-color:var(--violet)}
+textarea.in{resize:none;height:76px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{min-height:44px;padding:8px 14px;border-radius:99px;background:var(--card);border:1.5px solid var(--line);font-weight:600;font-size:.92rem}
+.chip.on{background:linear-gradient(135deg,var(--pink),var(--violet));border-color:transparent}
+.avs{display:grid;grid-template-columns:repeat(6,1fr);gap:8px}
+.av{aspect-ratio:1;border-radius:14px;background:var(--card);border:1.5px solid var(--line);font-size:1.6rem;display:grid;place-items:center;min-height:44px}
+.av.on{border-color:var(--lime);background:var(--card2)}
+.cta{width:100%;min-height:54px;border-radius:16px;font-weight:800;font-size:1.05rem;color:#14001f;
+  background:linear-gradient(135deg,var(--lime),#7dffb0);margin:20px 0 12px;box-shadow:0 10px 30px -10px var(--lime)}
+.cta:disabled{opacity:.35;box-shadow:none}
+.hint{font-size:.78rem;color:var(--muted);text-align:center;min-height:1.2em}
+
+/* deck */
+#deck{flex:1;min-height:0;position:relative;margin:6px 0 10px}
+.card{position:absolute;inset:0;border-radius:28px;overflow:hidden;background:var(--card);border:1px solid var(--line);
+  display:flex;flex-direction:column;touch-action:none;user-select:none;-webkit-user-select:none;
+  box-shadow:0 20px 50px -20px #000;will-change:transform;transition:transform .28s cubic-bezier(.2,.8,.3,1)}
+.card.back{transform:scale(.95) translateY(14px);opacity:.6;pointer-events:none}
+.art{flex:1.15;min-height:0;display:grid;place-items:center;font-size:clamp(70px,24vw,120px);position:relative}
+.art::after{content:"";position:absolute;inset:0;background:linear-gradient(transparent 55%,var(--card))}
+.eq{position:absolute;left:16px;top:16px;display:flex;gap:3px;align-items:flex-end;height:20px;z-index:2}
+.eq i{width:4px;background:#fff;border-radius:2px;animation:eq 1s ease-in-out infinite}
+.eq i:nth-child(2){animation-delay:.2s}.eq i:nth-child(3){animation-delay:.45s}.eq i:nth-child(4){animation-delay:.1s}
+@keyframes eq{0%,100%{height:4px}50%{height:20px}}
+.info{padding:2px 18px 18px;display:flex;flex-direction:column;gap:8px}
+.nm{font-size:1.5rem;font-weight:900;letter-spacing:-.02em}
+.nm small{font-weight:600;color:var(--muted);font-size:1rem}
+.bio{color:#d8d3f0;font-size:.93rem}
+.tags{display:flex;flex-wrap:wrap;gap:6px}
+.tag{font-size:.75rem;font-weight:700;padding:5px 10px;border-radius:99px;background:rgba(255,255,255,.08)}
+.tag.m{background:rgba(198,255,61,.16);color:var(--lime)}
+.now{font-size:.85rem;color:var(--muted)}
+.now b{color:var(--text)}
+.stamp{position:absolute;top:26px;font-weight:900;font-size:1.6rem;letter-spacing:.06em;padding:4px 14px;border:4px solid;border-radius:12px;opacity:0;z-index:3;pointer-events:none}
+.stamp.l{right:20px;color:var(--lime);border-color:var(--lime);transform:rotate(12deg)}
+.stamp.n{left:20px;color:var(--pink);border-color:var(--pink);transform:rotate(-12deg)}
+.acts{display:flex;justify-content:center;gap:28px;padding:2px 0 6px}
+.round{width:64px;height:64px;border-radius:50%;background:var(--card);border:1.5px solid var(--line);font-size:1.7rem;display:grid;place-items:center}
+.round:active{transform:scale(.9)}
+.round.y{border-color:var(--lime);box-shadow:0 0 24px -6px var(--lime)}
+.round.n{border-color:var(--pink);box-shadow:0 0 24px -6px var(--pink)}
+.empty{margin:auto;text-align:center;color:var(--muted);padding:20px}
+.empty big{display:block;font-size:3rem;margin-bottom:8px}
+
+/* matches */
+.row{display:flex;align-items:center;gap:12px;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:12px;margin-bottom:10px;width:100%;text-align:left;min-height:68px}
+.ava{width:48px;height:48px;border-radius:50%;display:grid;place-items:center;font-size:1.5rem;flex:none}
+.row .t{flex:1;min-width:0}
+.row .t b{display:block}
+.row .t span{font-size:.8rem;color:var(--muted);display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sc{font-weight:900;font-size:1.25rem}
+.sc small{font-size:.7rem;color:var(--muted);font-weight:700}
+
+/* sheets */
+.sheet{position:absolute;inset:0;z-index:20;display:none;align-items:flex-end;background:rgba(5,3,12,.7);backdrop-filter:blur(6px)}
+.sheet.on{display:flex}
+.panel{width:100%;max-height:92%;overflow-y:auto;background:var(--card);border-radius:28px 28px 0 0;padding:22px 20px calc(var(--sab) + 20px);border-top:1px solid var(--line);animation:up .3s cubic-bezier(.2,.8,.3,1)}
+@keyframes up{from{transform:translateY(40px);opacity:0}}
+.q{font-size:.8rem;color:var(--lime);font-weight:800;letter-spacing:.08em;text-transform:uppercase}
+.qt{font-size:1.35rem;font-weight:900;margin:6px 0 14px;letter-spacing:-.01em}
+.opt{display:block;width:100%;text-align:left;background:var(--card2);border:1.5px solid var(--line);border-radius:16px;padding:13px 16px;margin-bottom:10px;min-height:56px}
+.opt b{display:block}
+.opt span{font-size:.8rem;color:var(--muted)}
+.opt:active{border-color:var(--pink)}
+.dots{display:flex;gap:6px;margin-bottom:14px}
+.dots i{flex:1;height:5px;border-radius:3px;background:var(--line)}
+.dots i.d{background:linear-gradient(90deg,var(--pink),var(--lime))}
+.res{text-align:center}
+.ring{--p:0;width:170px;height:170px;border-radius:50%;margin:6px auto 12px;display:grid;place-items:center;
+  background:conic-gradient(var(--lime) calc(var(--p)*1%),rgba(255,255,255,.08) 0)}
+.ring div{width:140px;height:140px;border-radius:50%;background:var(--card);display:grid;place-items:center;align-content:center}
+.ring b{font-size:3rem;font-weight:900;line-height:1}
+.ring small{color:var(--muted);font-weight:700}
+.roast{font-size:1.05rem;font-weight:700;margin:6px 0 10px}
+.both{color:var(--muted);font-size:.85rem;margin-bottom:6px}
+.btns{display:flex;gap:10px;margin-top:16px}
+.btns button{flex:1;min-height:52px;border-radius:14px;font-weight:800;background:var(--card2);border:1.5px solid var(--line)}
+.btns .p{background:linear-gradient(135deg,var(--pink),var(--violet));border:0}
+.me{background:var(--card);border-radius:22px;padding:20px;text-align:center;margin-top:8px;border:1px solid var(--line)}
+.me .ava{width:84px;height:84px;font-size:2.6rem;margin:0 auto 10px}
+.badge[hidden]{display:none}
+.toast{position:absolute;left:50%;bottom:calc(var(--sab) + 80px);transform:translateX(-50%);background:#fff;color:#111;font-weight:700;padding:10px 16px;border-radius:99px;z-index:30;font-size:.85rem;opacity:0;pointer-events:none;transition:opacity .2s}
+.toast.on{opacity:1}
+@media (max-height:640px){.art{font-size:64px}.bio{display:none}.round{width:56px;height:56px}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div id="app">
+  <header><div class="logo">Tune<b>Match</b> 🎧</div><div class="pill" id="who"></div></header>
+  <main>
+    <section class="view" id="v-setup"></section>
+    <section class="view" id="v-deck">
+      <div id="deck"></div>
+      <div class="acts">
+        <button class="round n" id="no" aria-label="Skip">✕</button>
+        <button class="round y" id="yes" aria-label="Like">♥</button>
+      </div>
+    </section>
+    <section class="view" id="v-matches"></section>
+    <section class="view" id="v-me"></section>
+    <div class="sheet" id="sheet"><div class="panel" id="panel"></div></div>
+    <div class="toast" id="toast"></div>
+  </main>
+  <nav id="nav">
+    <button data-t="deck"><span>🔥</span>Discover</button>
+    <button data-t="matches"><span>💜</span>Matches<i class="badge" id="bd" hidden></i></button>
+    <button data-t="me"><span>🙂</span>Me</button>
+  </nav>
+</div>
+<script>
+"use strict";
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const vib=n=>{try{navigator.vibrate&&navigator.vibrate(n)}catch(e){}};
+const store={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+
+/* ---------- data ---------- */
+const GENRES={Pop:"🎤","Hip-Hop":"🧢",Rock:"🎸",Indie:"🌿",Bollywood:"💃",EDM:"⚡",Jazz:"🎷","K-Pop":"💖","R&B":"🌙","Lo-fi":"☕",Metal:"🤘",Country:"🤠"};
+const SONGS=[
+["Blinding Lights","The Weeknd","Pop"],["Flowers","Miley Cyrus","Pop"],["Levitating","Dua Lipa","Pop"],["As It Was","Harry Styles","Pop"],
+["HUMBLE.","Kendrick Lamar","Hip-Hop"],["Lose Yourself","Eminem","Hip-Hop"],["SICKO MODE","Travis Scott","Hip-Hop"],["Juicy","The Notorious B.I.G.","Hip-Hop"],
+["Bohemian Rhapsody","Queen","Rock"],["Mr. Brightside","The Killers","Rock"],["Smells Like Teen Spirit","Nirvana","Rock"],["Back In Black","AC/DC","Rock"],
+["Do I Wanna Know?","Arctic Monkeys","Indie"],["Electric Feel","MGMT","Indie"],["Float On","Modest Mouse","Indie"],["Dog Days Are Over","Florence + The Machine","Indie"],
+["Tum Hi Ho","Arijit Singh","Bollywood"],["Kun Faya Kun","A.R. Rahman","Bollywood"],["Chaiyya Chaiyya","Sukhwinder Singh","Bollywood"],["Kesariya","Arijit Singh","Bollywood"],
+["Strobe","deadmau5","EDM"],["Levels","Avicii","EDM"],["Titanium","David Guetta","EDM"],["Animals","Martin Garrix","EDM"],
+["Take Five","Dave Brubeck","Jazz"],["So What","Miles Davis","Jazz"],["Fly Me to the Moon","Frank Sinatra","Jazz"],["Feeling Good","Nina Simone","Jazz"],
+["Dynamite","BTS","K-Pop"],["How You Like That","BLACKPINK","K-Pop"],["Super Shy","NewJeans","K-Pop"],["Gangnam Style","PSY","K-Pop"],
+["Redbone","Childish Gambino","R&B"],["Thinkin Bout You","Frank Ocean","R&B"],["Crazy in Love","Beyoncé","R&B"],["No Scrubs","TLC","R&B"],
+["Feather","Nujabes","Lo-fi"],["Affection","Jinsang","Lo-fi"],["Aruarian Dance","Nujabes","Lo-fi"],["Monday Loop","Tomppabeats","Lo-fi"],
+["Master of Puppets","Metallica","Metal"],["Chop Suey!","System of a Down","Metal"],["Paranoid","Black Sabbath","Metal"],["Du Hast","Rammstein","Metal"],
+["Jolene","Dolly Parton","Country"],["Tennessee Whiskey","Chris Stapleton","Country"],["Country Roads","John Denver","Country"],["Wagon Wheel","Darius Rucker","Country"]
+].map(([t,a,g])=>({t,a,g}));
+const byTitle=t=>SONGS.find(s=>s.t===t);
+const AVATARS=["😎","🦊","🐼","👽","🦄","🐙","🌸","🔥","🎃","🐸","🤖","🌈"];
+const PEOPLE=[
+["Aarav",24,"🧑‍🎤",265,"Gig photographer. Will judge your playlist kindly.",["Indie","Rock"],["Do I Wanna Know?","Mr. Brightside"]],
+["Meera",22,"🦋",330,"Sunrise runs, sunset ghazals.",["Bollywood","Lo-fi"],["Kun Faya Kun","Feather"]],
+["Zoya",26,"🎧",190,"DJ on weekends, accountant on weekdays.",["EDM","Pop"],["Strobe","Levitating"]],
+["Kabir",25,"🎷",35,"Plays sax badly but loves it.",["Jazz","R&B"],["Take Five","Redbone"]],
+["Sana",23,"🌙",285,"Late night drives, no destination.",["R&B","Lo-fi","Indie"],["Thinkin Bout You","Aruarian Dance"]],
+["Rohan",27,"🤘",5,"Headbanger with a soft heart.",["Metal","Rock"],["Master of Puppets","Back In Black"]],
+["Ishita",21,"💖",320,"BTS army, proud and loud.",["K-Pop","Pop"],["Dynamite","Super Shy"]],
+["Dev",28,"🤠",30,"Moved from Pune, still wearing the hat.",["Country","Rock"],["Country Roads","Wagon Wheel"]],
+["Naina",24,"🎤",340,"Karaoke champion of three hostels.",["Pop","Bollywood","K-Pop"],["Flowers","Tum Hi Ho"]],
+["Veer",26,"🧢",210,"Writes bars in the notes app.",["Hip-Hop","R&B"],["HUMBLE.","Crazy in Love"]],
+["Tara",23,"☕",160,"Study playlist curator. Chai required.",["Lo-fi","Jazz","Indie"],["Affection","Feeling Good"]],
+["Arjun",25,"⚡",200,"Festival season is my personality.",["EDM","Hip-Hop"],["Levels","SICKO MODE"]],
+["Myra",22,"🌿",140,"Thrifts vinyl and tote bags.",["Indie","Pop"],["Electric Feel","As It Was"]],
+["Karan",29,"🎸",20,"Dad rock, but make it cool.",["Rock","Country","Metal"],["Bohemian Rhapsody","Tennessee Whiskey"]],
+["Anaya",24,"💃",300,"Dances in elevators. No shame.",["Bollywood","EDM","Pop"],["Chaiyya Chaiyya","Titanium"]],
+["Neel",27,"🎹",250,"Piano, pasta and Nina Simone.",["Jazz","Lo-fi"],["Feeling Good","Monday Loop"]],
+["Riya",23,"🔥",350,"Will fight you over the aux cord.",["Pop","K-Pop","Hip-Hop"],["Gangnam Style","Juicy"]],
+["Sid",26,"🎤",180,"Open mic regular. Be nice in the comments.",["Indie","Country","Pop"],["Float On","Jolene"]],
+["Pari",21,"🌈",90,"Plays one song on loop for weeks.",["Pop","R&B","Lo-fi"],["Levitating","No Scrubs"]],
+["Yash",30,"🥁",15,"Drummer. Yes I tap on tables.",["Rock","Metal","Hip-Hop"],["Smells Like Teen Spirit","Chop Suey!"]]
+].map(([name,age,emoji,hue,bio,genres,songs],i)=>({id:i,name,age,emoji,hue,bio,genres,songs:songs.map(byTitle).filter(Boolean)}));
+const ROASTS={
+hi:["Soulmates. Dangerous on a road trip.","Your playlists were basically separated at birth.","Aux cord rights: shared. Wedding DJ: booked."],
+mid:["You'd fight over the aux but make it work.","Solid duet energy. Occasional harmony.","Different bands, same vibe. Promising."],
+lo:["Opposites attract. Or just argue about Spotify Wrapped.","Might need noise-cancelling headphones.","Respect the effort, but this is a feature film duet."]};
+
+/* ---------- state ---------- */
+let me=store.get("tm_me",null), seen=store.get("tm_seen",[]), matches=store.get("tm_matches",[]);
+let order=PEOPLE.map(p=>p.id);
+let tab="deck";
+const person=id=>PEOPLE.find(p=>p.id===id);
+const grad=h=>`linear-gradient(145deg,hsl(${h} 70% 45%),hsl(${(h+50)%360} 80% 25%))`;
+function toast(t){const e=$("#toast");e.textContent=t;e.classList.add("on");clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove("on"),1800)}
+
+/* ---------- navigation ---------- */
+function go(t){
+  if(!me)t="setup";
+  tab=t;
+  document.querySelectorAll(".view").forEach(v=>v.classList.toggle("on",v.id==="v-"+t));
+  document.querySelectorAll("#nav button").forEach(b=>b.classList.toggle("on",b.dataset.t===t));
+  $("#nav").style.display=t==="setup"?"none":"flex";
+  $("#who").textContent=me?`${me.emoji} ${me.name}`:"";
+  const bd=$("#bd");bd.hidden=!matches.length;bd.textContent=matches.length;
+  if(t==="deck")renderDeck();if(t==="matches")renderMatches();if(t==="me")renderMe();if(t==="setup")renderSetup();
+}
+$("#nav").addEventListener("click",e=>{const b=e.target.closest("button");if(b)go(b.dataset.t)});
+
+/* ---------- setup ---------- */
+function renderSetup(){
+  const d=me||{name:"",emoji:AVATARS[0],bio:"",genres:[],songs:["","",""]};
+  const draft={name:d.name,emoji:d.emoji,bio:d.bio,genres:[...d.genres],songs:[...d.songs]};
+  $("#v-setup").innerHTML=`
+    <h1>Make your profile</h1><p class="sub">Your taste is your whole personality here.</p>
+    <label class="f">Pick your face</label>
+    <div class="avs">${AVATARS.map(a=>`<button class="av ${a===draft.emoji?"on":""}" data-a="${a}" type="button">${a}</button>`).join("")}</div>
+    <label class="f" for="nm">First name</label>
+    <input class="in" id="nm" maxlength="16" autocomplete="off" placeholder="Your name" value="${esc(draft.name)}">
+    <label class="f">Genres you love (pick 2 to 5)</label>
+    <div class="chips">${Object.keys(GENRES).map(g=>`<button type="button" class="chip ${draft.genres.includes(g)?"on":""}" data-g="${esc(g)}">${GENRES[g]} ${esc(g)}</button>`).join("")}</div>
+    <label class="f">Songs you'd defend in court</label>
+    ${[0,1,2].map(i=>`<input class="in s" style="margin-bottom:8px" maxlength="40" autocomplete="off" placeholder="Song ${i+1}" value="${esc(draft.songs[i]||"")}">`).join("")}
+    <label class="f" for="bio">One-line bio</label>
+    <textarea class="in" id="bio" maxlength="90" placeholder="e.g. Sad songs, happy dancing.">${esc(draft.bio)}</textarea>
+    <button class="cta" id="go" disabled>Start swiping</button><div class="hint" id="hint"></div>`;
+  const v=$("#v-setup"),upd=()=>{
+    draft.name=$("#nm").value.trim();
+    const ok=draft.name.length>0&&draft.genres.length>=2&&draft.genres.length<=5;
+    $("#go").disabled=!ok;
+    $("#hint").textContent=ok?"":(!draft.name?"Add your name":draft.genres.length<2?"Pick at least 2 genres":"Max 5 genres");
+  };
+  v.onclick=e=>{
+    const a=e.target.closest("[data-a]"),g=e.target.closest("[data-g]");
+    if(a){draft.emoji=a.dataset.a;v.querySelectorAll(".av").forEach(x=>x.classList.toggle("on",x===a))}
+    if(g){const k=g.dataset.g,i=draft.genres.indexOf(k);i>=0?draft.genres.splice(i,1):draft.genres.push(k);g.classList.toggle("on");vib(8)}
+    upd();
+  };
+  v.oninput=upd;
+  $("#go").onclick=()=>{
+    draft.bio=$("#bio").value.trim();
+    draft.songs=[...v.querySelectorAll(".in.s")].map(i=>i.value.trim());
+    me={...draft};store.set("tm_me",me);go("deck");
+  };
+  upd();
+}
+
+/* ---------- deck ---------- */
+function renderDeck(){
+  const left=order.filter(id=>!seen.includes(id));
+  const deck=$("#deck");
+  $(".acts").style.display=left.length?"flex":"none";
+  if(!left.length){
+    deck.innerHTML=`<div class="empty"><big>🎶</big><b>You've heard everyone.</b><p style="margin:6px 0 16px">Check your matches or run it back.</p><button class="cta" id="again" style="max-width:260px">Shuffle again</button></div>`;
+    $("#again").onclick=()=>{seen=[];store.set("tm_seen",seen);order.sort(()=>Math.random()-.5);renderDeck()};
+    return;
+  }
+  deck.innerHTML=left.slice(0,2).reverse().map((id,i,arr)=>cardHTML(person(id),i===arr.length-1)).join("");
+  const top=deck.querySelector(".card:not(.back)");
+  if(top)bindDrag(top,left[0]);
+}
+function cardHTML(p,top){
+  const mine=me.genres;
+  return `<div class="card ${top?"":"back"}" data-id="${p.id}">
+    <div class="stamp l">LOVE IT</div><div class="stamp n">NOPE</div>
+    <div class="art" style="background:${grad(p.hue)}"><div class="eq"><i></i><i></i><i></i><i></i></div>${p.emoji}</div>
+    <div class="info">
+      <div class="nm">${esc(p.name)} <small>${p.age}</small></div>
+      <div class="bio">${esc(p.bio)}</div>
+      <div class="tags">${p.genres.map(g=>`<span class="tag ${mine.includes(g)?"m":""}">${GENRES[g]} ${esc(g)}</span>`).join("")}</div>
+      <div class="now">On repeat: <b>${esc(p.songs[0].t)}</b> · ${esc(p.songs[0].a)}</div>
+    </div></div>`;
+}
+function bindDrag(el,id){
+  let sx=0,dx=0,on=false;
+  const l=el.querySelector(".stamp.l"),n=el.querySelector(".stamp.n");
+  el.addEventListener("pointerdown",e=>{on=true;sx=e.clientX;dx=0;el.setPointerCapture(e.pointerId);el.style.transition="none"});
+  el.addEventListener("pointermove",e=>{
+    if(!on)return;dx=e.clientX-sx;
+    el.style.transform=`translateX(${dx}px) rotate(${dx/18}deg)`;
+    l.style.opacity=Math.min(Math.max(dx/90,0),1);n.style.opacity=Math.min(Math.max(-dx/90,0),1);
+  });
+  const end=()=>{
+    if(!on)return;on=false;el.style.transition="";
+    if(Math.abs(dx)>90)fling(dx>0?1:-1);
+    else{el.style.transform="";l.style.opacity=n.style.opacity=0}
+  };
+  el.addEventListener("pointerup",end);el.addEventListener("pointercancel",end);
+}
+let busy=false;
+function fling(dir){
+  if(busy)return;
+  const el=$("#deck .card:not(.back)");if(!el)return;
+  busy=true;vib(12);
+  el.style.transform=`translateX(${dir*130}vw) rotate(${dir*25}deg)`;
+  const id=+el.dataset.id;
+  setTimeout(()=>{
+    busy=false;
+    seen.push(id);store.set("tm_seen",seen);
+    if(dir>0)startTest(person(id));else renderDeck();
+  },260);
+}
+$("#yes").onclick=()=>fling(1);
+$("#no").onclick=()=>fling(-1);
+
+/* ---------- taste test ---------- */
+const sheet=$("#sheet"),panel=$("#panel");
+const shuffle=a=>[...a].sort(()=>Math.random()-.5);
+let T=null;
+function startTest(p){
+  const others=SONGS.filter(s=>!p.genres.includes(s.g));
+  const theirs=SONGS.filter(s=>p.genres.includes(s.g));
+  const gOthers=Object.keys(GENRES).filter(g=>!p.genres.includes(g));
+  const songRound=()=>({type:"song",opts:shuffle([p.songs[Math.floor(Math.random()*p.songs.length)],...shuffle(theirs.filter(s=>!p.songs.includes(s))).slice(0,1),...shuffle(others).slice(0,2)])});
+  T={p,r:0,pts:0,rounds:[
+    {type:"song",title:`Queue one track for ${p.name}`,opts:songRound().opts},
+    {type:"genre",title:`Pick a vibe ${p.name} would vibe with`,opts:shuffle([p.genres[0],...shuffle(p.genres.slice(1)).slice(0,1),...shuffle(gOthers).slice(0,2)])},
+    {type:"song",title:`Last one: what plays on your first date?`,opts:songRound().opts}
+  ]};
+  showRound();sheet.classList.add("on");
+}
+function showRound(){
+  const r=T.rounds[T.r];
+  panel.innerHTML=`<div class="dots">${[0,1,2].map(i=>`<i class="${i<T.r?"d":""}"></i>`).join("")}</div>
+    <div class="q">Taste test ${T.r+1}/3</div><div class="qt">${esc(r.title||"")}</div>
+    ${r.opts.map((o,i)=>r.type==="song"
+      ?`<button class="opt" data-i="${i}"><b>${esc(o.t)}</b><span>${esc(o.a)} · ${esc(o.g)}</span></button>`
+      :`<button class="opt" data-i="${i}"><b>${GENRES[o]} ${esc(o)}</b></button>`).join("")}`;
+}
+panel.addEventListener("click",e=>{
+  const b=e.target.closest(".opt");if(!b||!T)return;
+  vib(10);
+  const r=T.rounds[T.r],o=r.opts[+b.dataset.i],p=T.p;
+  if(r.type==="song")T.pts+=p.songs.some(s=>s.t===o.t)?1.33:p.genres.includes(o.g)?.8:0;
+  else T.pts+=p.genres.includes(o)?1.33:0;
+  T.r++;T.r<3?showRound():finishTest();
+});
+function finishTest(){
+  const p=T.p,mine=me.genres;
+  const sg=p.genres.filter(g=>mine.includes(g));
+  const gs=sg.length/Math.min(mine.length,p.genres.length)*4;
+  const mySongs=me.songs.map(s=>s.toLowerCase()).filter(Boolean);
+  const ss=p.songs.filter(s=>mySongs.includes(s.t.toLowerCase()));
+  const sp=Math.min(ss.length*1.5,2);
+  const score=Math.min(10,Math.round((gs+sp+Math.min(T.pts,4))*10)/10);
+  const band=score>=7.5?"hi":score>=4.5?"mid":"lo";
+  const roast=ROASTS[band][Math.floor(Math.random()*3)];
+  const m={id:p.id,name:p.name,emoji:p.emoji,hue:p.hue,score,roast,genres:sg,songs:ss.map(s=>s.t)};
+  matches=matches.filter(x=>x.id!==p.id);matches.push(m);store.set("tm_matches",matches);
+  T=null;vib([20,40,20]);showResult(m,true);
+}
+function showResult(m,fresh){
+  panel.innerHTML=`<div class="res">
+    <div class="q">${fresh?"It's a match":"Your match"}</div>
+    <div class="ring" id="ring"><div><b id="num">0.0</b><small>out of 10</small></div></div>
+    <div class="ava" style="background:${grad(m.hue)};margin:0 auto 6px;width:56px;height:56px;font-size:1.8rem">${m.emoji}</div>
+    <div class="qt" style="margin:4px 0">${esc(me.name)} + ${esc(m.name)}</div>
+    <div class="roast">${esc(m.roast)}</div>
+    <div class="both">${m.genres.length?"Shared genres: "+m.genres.map(esc).join(", "):"No shared genres. Brave."}</div>
+    ${m.songs.length?`<div class="both">Both love: ${m.songs.map(esc).join(", ")}</div>`:""}
+    <div class="btns"><button id="shr" class="p">Share score</button><button id="cls">${fresh?"Keep swiping":"Close"}</button></div></div>`;
+  sheet.classList.add("on");
+  const ring=$("#ring"),num=$("#num"),t0=performance.now();
+  const reduce=matchMedia("(prefers-reduced-motion:reduce)").matches;
+  (function tick(t){
+    const k=reduce?1:Math.min((t-t0)/900,1),e=1-Math.pow(1-k,3);
+    ring.style.setProperty("--p",m.score*10*e);num.textContent=(m.score*e).toFixed(1);
+    if(k<1)requestAnimationFrame(tick);
+  })(t0);
+  $("#cls").onclick=()=>{sheet.classList.remove("on");go(fresh?"deck":tab)};
+  $("#shr").onclick=async()=>{
+    const text=`${me.name} + ${m.name} = ${m.score}/10 on TuneMatch 🎧 "${m.roast}"`;
+    try{if(navigator.share){await navigator.share({text,url:location.href});return}}catch(e){if(e.name==="AbortError")return}
+    try{await navigator.clipboard.writeText(text);toast("Copied to clipboard")}catch(e){toast("Couldn't copy")}
+  };
+}
+sheet.addEventListener("click",e=>{if(e.target===sheet&&!T){sheet.classList.remove("on");go(tab)}});
+
+/* ---------- matches & me ---------- */
+function renderMatches(){
+  const v=$("#v-matches");
+  if(!matches.length){v.innerHTML=`<div class="empty"><big>💜</big><b>No matches yet</b><p style="margin-top:6px">Swipe right on someone and pass the taste test.</p></div>`;return}
+  v.innerHTML=`<h1>Matches</h1><p class="sub">Sorted by score.</p>`+[...matches].sort((a,b)=>b.score-a.score).map(m=>
+    `<button class="row" data-id="${m.id}"><div class="ava" style="background:${grad(m.hue)}">${m.emoji}</div>
+     <div class="t"><b>${esc(m.name)}</b><span>${esc(m.roast)}</span></div><div class="sc">${m.score.toFixed(1)}<small>/10</small></div></button>`).join("");
+  v.onclick=e=>{const r=e.target.closest(".row");if(r)showResult(matches.find(m=>m.id===+r.dataset.id),false)};
+}
+function renderMe(){
+  $("#v-me").innerHTML=`<div class="me"><div class="ava" style="background:${grad(280)}">${me.emoji}</div>
+    <div class="nm">${esc(me.name)}</div><div class="bio" style="margin:6px 0 10px">${esc(me.bio||"No bio yet. Mysterious.")}</div>
+    <div class="tags" style="justify-content:center">${me.genres.map(g=>`<span class="tag m">${GENRES[g]} ${esc(g)}</span>`).join("")}</div>
+    ${me.songs.filter(Boolean).length?`<div class="now" style="margin-top:12px">Defending: <b>${me.songs.filter(Boolean).map(esc).join(", ")}</b></div>`:""}</div>
+    <div class="btns"><button id="edit">Edit profile</button><button id="rst">Reset all</button></div>`;
+  $("#edit").onclick=()=>{tab="setup";go("setup")};
+  $("#rst").onclick=()=>{if(confirm("Delete your profile, matches and swipes?")){me=null;seen=[];matches=[];["tm_me","tm_seen","tm_matches"].forEach(k=>{try{localStorage.removeItem(k)}catch(e){}});go("setup")}};
+}
+
+order.sort(()=>Math.random()-.5);
+go(me?"deck":"setup");
+</script>
+</body>
+</html>
