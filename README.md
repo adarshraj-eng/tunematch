@@ -6,4 +6,4 @@ A mobile-first dating app based on music taste. Pick your genres and songs, swip
 - Profiles are demo people; your profile and matches are saved in your browser (localStorage)
 - Built for phones: safe-area insets, 100dvh, 44px+ touch targets, haptics, reduced-motion support
 
-**Live:** (coming right up)
+**Live:** https://tunematch.vercel.app
